@@ -1,6 +1,6 @@
 # TracePaper 0.7.0 · 从 main.py 开始
 
-解压后用 Python 3.11+ 安装。建议在独立虚拟环境里执行，首次安装依赖需要网络。
+在仓库根目录使用 Python 3.11+ 安装。建议在独立虚拟环境里执行，首次安装依赖需要网络。
 
 ~~~sh
 python -m pip install ".[server,test]"
@@ -9,7 +9,7 @@ tracepaper scan main.py --scope related --level line --focus scoring.py --functi
 python main.py 2
 ~~~
 
-在示例中终端显示 `score 98`。扫描能看到 main.py、scoring.py、labels.txt，执行会写出 result.txt。每次运行独立导出 `.tracepaper/exports/run_*.trace`，路径打印到 stderr。打开压缩包中的 scope-sample/report.html 可直接浏览预先跑好的签名示例。该例是普通记录，未生成计算证明。
+在示例中终端显示 `score 98`。扫描能看到 main.py、scoring.py、labels.txt，执行会写出 result.txt。每次运行独立导出 `.tracepaper/exports/run_*.trace`，路径打印到 stderr。在本地浏览器打开仓库中的 [scope-sample/report.html](scope-sample/report.html) 可浏览预先跑好的签名示例。该例是普通记录，未生成计算证明。
 
 ## 在自己的项目里使用
 
