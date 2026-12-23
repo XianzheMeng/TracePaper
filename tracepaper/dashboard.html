@@ -1,0 +1,11 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TracePaper · 见证服务</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f5f2;color:#193838;font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}header{background:#102e36;color:white;padding:18px 6%}header b{font:700 22px Georgia}main{width:min(940px,92%);margin:6vh auto}section{background:white;padding:24px;border-radius:12px;border:1px solid #d4e1de;margin:16px 0}small{color:#52726c;letter-spacing:1px}a,button{display:inline-block;background:#126758;color:white;padding:9px 18px;margin:4px;border:0;border-radius:6px;font:inherit;cursor:pointer;text-decoration:none}input{width:min(100%,440px);padding:11px;border-radius:6px;border:1px solid #acc4bc}h1{margin:6px 0}h2{font-size:18px;margin:0 0 12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<header><b>TracePaper</b>　/　见证服务</header><main><small>本机实例　/　0.7.0</small><h1>逐段封存，独立审阅</h1><p>平台签发 TEMP 授权，接收并加密内容，保存签名回执。实验是否合理由审稿人判断。</p>
+<section id=scope hidden><h2>从 main.py 开始</h2><p>查看自动扫描到的入口、导入模块、输入文件和运行时写出的结果。选择事件即可对照代码行和进程输出。</p><a href=/demo/scope>打开范围与行号示例</a></section>
+<section id=proof hidden><h2>源码和 print 核验</h2><p>这份演示在收到启动授权后断开见证服务连接，完成计算与 STARK 证明，再补交材料。打开本地核验报告查看代码、输入、逐字节输出和签名时间线。</p><a href=/demo/print>查看输出证明</a></section>
+<section id=samples hidden><h2>本地合成实验</h2><p>第一组在子进程中执行临时修改的代码，第二组在拿到授权后模拟断网，继续向同一份 TEMP 写入多段数据。</p><a href=/demo/rapid>查看代码改动</a><a href=/demo/offline>查看断网续写</a></section>
+<section><h2>私有投稿与最近回执</h2><input type=password id=key placeholder="作者或审稿人令牌" autocomplete=off><button id=go>查询</button><button id=clear>清空</button><pre id=out></pre></section>
+<p>签名能约束已经提交的字节。作者控制采集端时，签名前的内容来源仍需独立证据。</p></main>
+<script>const $=x=>document.getElementById(x);fetch('/example').then(r=>r.json()).then(x=>{$('samples').hidden=!x.demos;$('proof').hidden=!x.proof;$('scope').hidden=!x.scope})
+$('clear').onclick=()=>{$('out').textContent='';$('key').value=''}
+$('go').onclick=async()=>{let token=$('key').value.trim();$('key').value='';let r=await fetch('/v1/overview',{headers:{Authorization:'Bearer '+token}});$('out').textContent=r.ok?JSON.stringify(await r.json(),null,2):'无权查看，请检查令牌'}</script></html>

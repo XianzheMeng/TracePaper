@@ -1,0 +1,38 @@
+# Local environments, packaging and test state
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.whl
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Author recordings, grants and witness state
+.tracepaper/
+.env
+.env.*
+*.token
+*.key
+*.pem
+*.p12
+*.temp
+*.part
+*.trace
+*.db
+*.db-wal
+*.db-shm
+private.json
+credentials.json
+private-server/
+witness/
+my-demo/
+examples/scoped/result.txt
+
+# Synthetic public fixtures shipped with TracePaper
+!/sample/score.trace
+!/scope-sample/main.trace

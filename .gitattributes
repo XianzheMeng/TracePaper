@@ -1,0 +1,6 @@
+# Keep signed examples and their exact stdout line endings intact.
+/sample/** -text
+/scope-sample/** -text
+/examples/scoped/** -text
+/tools/triton-cli binary
+/tools/triton-cli.exe binary

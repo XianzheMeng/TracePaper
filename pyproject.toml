@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tracepaper"
+version = "0.7.0"
+description = "Experiment recording, signed checkpoints and local timeline review"
+requires-python = ">=3.11"
+dependencies = ["PyNaCl>=1.5", "requests>=2.31", "filelock>=3.13", "watchdog>=4"]
+
+[project.optional-dependencies]
+server = ["Flask>=3.0","waitress>=3.0"]
+test = ["pytest>=7.4"]
+
+[project.scripts]
+tracepaper = "tracepaper.cli:main"
+tracepaper-server = "tracepaper.server:main"
+
+[tool.setuptools]
+packages = ["tracepaper"]
+[tool.setuptools.package-data]
+tracepaper = ["dashboard.html","viewer.html","printvm.tasm"]

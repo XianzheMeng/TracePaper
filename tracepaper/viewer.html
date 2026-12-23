@@ -1,0 +1,105 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=Content-Security-Policy content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'"><title>TracePaper · 运行时间线</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142e37;background:#f2f5f3;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{background:#102e36;color:#edf7f4;padding:17px 5%;letter-spacing:1px}header b{font:700 22px Georgia}header span{float:right;color:#93d9c8}main{width:min(1250px,92%);margin:32px auto}h1{font-size:28px;margin:10px 0}h2{font-size:17px;margin:0 0 13px}p{margin:8px 0}small,.dim{color:#577078;font-size:13px}select,input,button{padding:9px;border-radius:6px;background:white;color:inherit;border:1px solid #cfdbd8;max-width:100%;font:inherit}select,button{cursor:pointer}#rid{float:right}section{background:white;border:1px solid #d9e4df;padding:20px;border-radius:12px;min-width:0}article{display:grid;grid-template-columns:36% 1fr;gap:18px;margin:20px 0}#list{max-height:560px;overflow:auto;margin-top:10px}#list button{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;border:0;border-radius:0;border-bottom:1px solid #edf1ef;text-align:left}#list button.active{background:#dcf2e9;color:#075d4b;box-shadow:inset 3px 0 #0c8068}#list button:hover{background:#eef6f3}#list span{overflow-wrap:anywhere}#list small{font-size:12px}pre{background:#102e36;color:#def3ee;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;padding:15px;max-height:310px;overflow:auto;font:14px/1.65 Consolas,monospace}#before{background:#eef3f1;color:#2d4849}#seal{color:#08594c;background:#cff1e3;padding:5px 10px;border-radius:6px;font-size:13px}#checks{display:flex;overflow:auto;gap:8px;margin-top:12px}#checks button{flex-shrink:0;text-align:left;font-size:13px}#checks button:hover{background:#eef4f0}#note{background:#fff4d8;padding:12px 16px;border-radius:6px}details{overflow-wrap:anywhere}summary{cursor:pointer}#q{width:100%}.top{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}#bar{width:100%;accent-color:#107d66}#desc{overflow-wrap:anywhere}@media(max-width:760px){article{grid-template-columns:1fr}#list{max-height:215px}#rid{float:none;width:100%}header span{font-size:11px}section{padding:14px}main{margin-top:16px}}
+</style><header><b>TracePaper</b>　/　实验审阅<span>OFFLINE　·　0.7</span></header><main><select id=rid aria-label=运行></select><small>本地证据预览　/　仅供审阅</small><h1>运行时间线　<span id=seal></span></h1>
+<p id=desc></p><p id=note></p><div id=checks></div>
+<section id=scope hidden style="margin-top:18px">
+<div class=top><h2>本次采集范围</h2><small id=scopeMode></small></div>
+<p id=scopeSummary></p><div id=paths style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<p id=scopeGaps class=dim></p>
+<details><summary>扫描清单和采集规则</summary><pre id=scanData></pre></details></section>
+<section id=proof hidden style="margin-top:20px;border-top:4px solid #12836a">
+<div class=top><h2>源码与标准输出核验</h2><b id=verdict style="color:#126758"></b></div>
+<p id=proofscope></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px"><div><b id=entry></b><pre id=source></pre></div>
+<div><b id=arguments></b><pre id=actual></pre><small id=size></small></div></div>
+<details><summary>本地核验结果与启动回执指纹</summary><pre id=verified></pre></details>
+</section>
+<article><section><h2 id=cnt></h2><input id=q placeholder="查文件、函数、进程号或事件"><div id=list></div></section>
+<section><div class=top><h2 id=op></h2><small id=pos></small></div><input id=bar type=range min=1 aria-label=事件序号><p id=where class=dim></p><pre hidden id=snippet></pre><div class=top><b>所选事件后的文件</b><select id=files aria-label=文件></select></div><pre id=after></pre><strong>启动时的同名文件</strong><pre id=before></pre>
+<details><summary>事件原文与平台收件时间</summary><pre id=detail></pre></details><h2>标准输出</h2><pre id=log></pre></section></article>
+<section><details><summary>运行参数、环境、缺口、投稿编号与摘要</summary><pre id=meta></pre></details><p class=dim>此页只展示生成时的核验结果。请用独立取得的平台公钥核验原始 .trace。读写意图不证明操作成功，代码版本为探针观测值。平台收件时间不代表执行时间。文件视图按记录顺序恢复，可能遗漏短暂变化。</p></section>
+</main><script>
+const D=/*DATA*/, $=id=>document.getElementById(id), txt=(id,v)=>$(id).textContent=v
+let R,ev,files,sel
+const statuses={SEALED:'平台加密封存',APPENDED:'同一授权下续写，补交后封存',COUNTERSIGNED:'仅摘要签收',PENDING:'待签收或未投稿',NO_SEGMENTS:'无采集段',UNANCHORED:'缺少逐段授权',INCOMPLETE:'材料缺失'}
+function content(id){
+ if(!id)return '此时没有该文件的记录'
+ const v=D.blobs[D.items[id].blob]
+ if(v===undefined)return '材料未包含'
+ const raw=atob(v.slice(0,80000))
+ if(raw.includes('\0'))return '二进制文件　SHA-256 '+D.items[id].blob
+ return new TextDecoder().decode(Uint8Array.from(raw,x=>x.charCodeAt(0)))+(v.length>80000?'\n… 预览已截断':'')
+}
+function showFile(){const f=$('files').value;txt('after',content(files[f]));txt('before',content(R.initial[f]))}
+function go(n,scroll=true){
+ sel=n;const e=ev[n-1]||{};$('bar').value=n
+ txt('op',(e.source||'')+' / '+(e.op||'无事件'));txt('pos','# '+n+' / '+ev.length)
+ txt('where',(e.path||e.program||'')+'　PID '+(e.pid||'—')+'　·　'+(statuses[e.commitment]||''))
+ $('snippet').hidden=!e.line
+ txt('detail' ,JSON.stringify(e,null,2))
+ files=Object.assign(Object.create(null),R.initial)
+ for(const x of ev.slice(0,n)){if(['delete','unavailable'].includes(x.op))delete files[x.path];else if(x.version&&x.path&&x.op!=='compile')files[x.path]=x.version}
+ const options=$('files'),prev=options.value;options.replaceChildren()
+ for(const path of Object.keys(files).sort())options.add(new Option(path,path))
+ if(e.path in files)options.value=e.path;else if(prev in files)options.value=prev
+ showFile()
+ if(e.line){
+ const code=content(files[e.path]).split(/\r?\n/)[e.line-1]||''
+ txt('snippet',(e.function||'')+'   ·   '+e.path+'  L'+e.line+'\n'+code+(e.op==='console.write'?'\n'+e.stream+'  '+JSON.stringify(ev.filter(x=>x.op===e.op&&x.path===e.path&&x.line===e.line&&x.pid===e.pid&&x.stream===e.stream).map(x=>x.text).join('')).slice(0,2000)+'   (同进程同一行汇总)':''))
+ }
+ if(e.op==='compile'&&e.version)txt('after',content(e.version))
+ document.querySelectorAll('#list button').forEach(b=>{b.classList.toggle('active',+b.value===n);if(scroll&&+b.value===n)$('list').scrollTop=b.offsetTop-$('list').firstChild.offsetTop-60})
+}
+function list(){
+ const q=$('q').value.toLowerCase();$('list').replaceChildren()
+ for(const e of ev){
+ const label=[e.source,e.op,e.path,e.pid,e.program,e.function,e.line].join(' ')
+ if(!label.toLowerCase().includes(q))continue
+ const b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('small')
+ b.value=e.ordinal;s.textContent=e.ordinal+'　'+e.op+' '+(e.path||e.program||'')+(e.line?' · '+e.line:'');t.textContent=e.source+' '+(e.pid||'')
+ b.append(s,t);b.onclick=()=>go(e.ordinal,false);$('list').append(b)
+ }
+}
+function load(){
+ R=D.runs[$('rid').value];ev=R.events;const r=R.record
+ txt('seal',statuses[R.seal]);txt('desc',r.command.join(' ')+'　·　'+r.environment.system+'　·　退出码 '+r.exit_code+'　·　'+R.checks.length+' 段')
+ const gaps=[...r.gaps,...D.gaps];txt('note','封存仅约束平台已经收到的内容。首次提交之前，作者仍可能替换记录。'+(gaps.length?' 下方详情列出了采集缺口。':''))
+ $('scope').hidden=!r.scope
+ if(r.scope){
+ const plan=r.scope,opts=plan.options,names=Object.keys(plan.files)
+ const extra=Array.from(new Set(ev.filter(x=>x.path&&x.version&&!names.includes(x.path)).map(x=>x.path)))
+ const stats={entry:'仅入口',related:'入口与关联文件',project:'整个项目',summary:'摘要',files:'文件变化',process:'进程',function:'函数',line:'逐行',proof:'计算证明'}
+ txt('scopeMode',stats[opts.scope]+' / '+stats[opts.level]+' / 每 '+opts.interval_s+' 秒同步'+(r.print_spec?'':' / 仅记录，无计算证明'))
+ txt('scopeSummary','启动扫描 '+names.length+' 个文件，共 '+plan.bytes.toLocaleString()+' 字节。运行时另有 '+extra.length+' 个文件被记录。')
+ txt('scopeGaps',plan.warnings.length?'扫描提示　'+plan.warnings.join(' · '):'点击文件名筛选事件。动态访问、外部进程和已排除路径可能不在记录内。')
+ $('paths').replaceChildren()
+ for(const path of names.concat(extra).slice(0,60)){
+ const b=document.createElement('button')
+ b.textContent=path+' · '+({entry:'入口',import:'导入',literal:'路径引用',include:'手动选择',project:'项目扫描'}[plan.files[path]?.reason]||'运行时')
+ b.onclick=()=>{$('q').value=path;list();go((ev.find(x=>x.path===path)||{}).ordinal||1);if(files[path]){$('files').value=path;showFile()}}
+ $('paths').append(b)
+ }
+ txt('scanData',JSON.stringify(plan,null,2))
+ }
+ $('proof').hidden=!r.print_spec
+ if(r.print_spec){
+ const v=R.verified
+ txt('verdict',v?'PRINT_VERIFIED':'本页未核验')
+ txt('proofscope',v?'Triton VM 证明通过。给定公开输入，所示受限程序的输出与已提交的 stdout 逐字节一致。此结论不涵盖主机历史、数据来源或指标合理性。':'使用 verify-print 命令独立核验后再采信输出。')
+ txt('entry',r.print_spec.entry)
+ txt('source',content(R.initial[r.print_spec.entry]))
+ txt('arguments','公开输入  '+JSON.stringify(r.print_spec.stdin)+'   /   标准输出')
+ txt('actual',v?JSON.stringify(v.stdout):'未核验')
+ txt('size',v?'STARK 证明　'+v.proof_bytes.toLocaleString()+' 字节　·　print-u32 / 1':'')
+ txt('verified',JSON.stringify(v,null,2))
+ }
+ $('checks').replaceChildren()
+ for(const c of R.checks){const b=document.createElement('button');b.textContent='第 '+(c.position+1)+' 段　'+(statuses[c.commitment]||c.commitment)+'　'+(c.temp_id||'').slice(0,10);b.onclick=()=>go((ev.find(e=>e.segment===c.position)||{}).ordinal||1);$('checks').append(b)}
+ txt('cnt','事件记录　'+ev.length);txt('log',content(r.logs.stdout));txt('meta',JSON.stringify({index:D.index,digest:D.root,gaps,missing:D.missing,checks:R.checks,record:r},null,2))
+ $('q').value='';$('bar').max=ev.length||1;list()
+ const changed=ev.find(e=>e.op==='exec'&&e.version&&R.initial[e.path]&&D.items[e.version].blob!==D.items[R.initial[e.path]].blob)
+ go(changed?.ordinal||ev.find(x=>x.op==='console.write')?.ordinal||ev.length||0)
+}
+for(const id of Object.keys(D.runs))$('rid').add(new Option(id,id))
+$('bar').oninput=()=>go(+$('bar').value);$('q').oninput=()=>{list();go(sel)};$('files').onchange=showFile;$('rid').onchange=load;load()
+</script></html>
